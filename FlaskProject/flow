@@ -1,0 +1,25 @@
+Browser loads index.html
+        │
+        ▼
+<img src="/video">
+        │
+        ▼
+Browser requests /video
+        │
+        ▼
+Flask starts generate_frames()
+        │
+        ▼
+OpenCV captures frame
+        │
+        ▼
+Frame → JPEG → bytes
+        │
+        ▼
+Flask streams frame
+        │
+        ▼
+<img> receives frame
+        │
+        ▼
+Image updates continuously
