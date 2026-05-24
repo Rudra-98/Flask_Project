@@ -39,5 +39,15 @@ def submit():
     return redirect(url_for('success',score=total_marks))
 
 
+
+@app.route('/start',methods=['GET','POST'])
+def start():
+    if request.method == 'POST':
+        girl_name = request.form['girlname']
+        boy_name = request.form['boyname']
+        return f"{girl_name} loves {boy_name}"
+    return render_template('form1.html')
+
+
 if __name__ == '__main__':
     app.run(debug=True)
