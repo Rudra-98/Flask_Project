@@ -5,7 +5,7 @@ from typing import Optional, List
 from datetime import datetime
 
 from app.models.models import (
-    Recipient, Request, Donor, DonorResponse,
+    Request, DonorProfile, DonorResponse,
     UrgencyEnum, RequestStatusEnum, DonorResponseStatusEnum
 )
 
@@ -14,7 +14,7 @@ class RecipientRequestService:
     @staticmethod
     def create_blood_request(
         db: Session,
-        recipient_id: UUID,
+        recipient_user_id: UUID,
         blood_group_needed: str,
         latitude: float,
         longitude: float,
@@ -26,7 +26,7 @@ class RecipientRequestService:
         reference_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
         
         request = Request(
-            recipient_id=recipient_id,
+            recipient_user_id=recipient_user_id,
             blood_group_needed=blood_group_needed,
             location=reference_point,
             hospital_name=hospital_name,
@@ -64,12 +64,12 @@ class RecipientRequestService:
     def confirm_donor(
         db: Session,
         request_id: UUID,
-        donor_id: UUID
+        donor_user_id: UUID
     ) -> Optional[Request]:
         """Confirm a donor for the request"""
         request = db.query(Request).filter(Request.id == request_id).first()
         if request:
-            request.selected_donor_id = donor_id
+            request.selected_donor_user_id = donor_user_id
             request.status = RequestStatusEnum.DONOR_CONFIRMED
             db.commit()
             db.refresh(request)
@@ -102,12 +102,12 @@ class DonorResponseService:
     def notify_donor(
         db: Session,
         request_id: UUID,
-        donor_id: UUID
+        donor_user_id: UUID
     ) -> Optional[DonorResponse]:
         """Create a notification record for donor"""
         response = DonorResponse(
             request_id=request_id,
-            donor_id=donor_id,
+            donor_user_id=donor_user_id,
             status=DonorResponseStatusEnum.NOTIFIED
         )
         db.add(response)
@@ -119,12 +119,12 @@ class DonorResponseService:
     def donor_accept(
         db: Session,
         request_id: UUID,
-        donor_id: UUID
+        donor_user_id: UUID
     ) -> Optional[DonorResponse]:
         """Record donor acceptance"""
         response = db.query(DonorResponse).filter(
             DonorResponse.request_id == request_id,
-            DonorResponse.donor_id == donor_id
+            DonorResponse.donor_user_id == donor_user_id
         ).first()
         
         if response:
@@ -132,15 +132,16 @@ class DonorResponseService:
             response.responded_at = datetime.utcnow()
             
             # Update donor stats
-            donor = db.query(Donor).filter(Donor.id == donor_id).first()
+            donor = db.query(DonorProfile).filter(DonorProfile.user_id == donor_user_id).first()
             if donor:
                 donor.times_accepted += 1
+                donor.updated_at = datetime.utcnow()
             
             # Update request status
             request = db.query(Request).filter(Request.id == request_id).first()
             if request:
                 request.status = RequestStatusEnum.DONOR_CONFIRMED
-                request.selected_donor_id = donor_id
+                request.selected_donor_user_id = donor_user_id
             
             db.commit()
             db.refresh(response)
@@ -151,12 +152,12 @@ class DonorResponseService:
     def donor_decline(
         db: Session,
         request_id: UUID,
-        donor_id: UUID
+        donor_user_id: UUID
     ) -> Optional[DonorResponse]:
         """Record donor decline"""
         response = db.query(DonorResponse).filter(
             DonorResponse.request_id == request_id,
-            DonorResponse.donor_id == donor_id
+            DonorResponse.donor_user_id == donor_user_id
         ).first()
         
         if response:

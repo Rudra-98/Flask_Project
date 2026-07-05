@@ -33,12 +33,18 @@ def register(request: UserRegisterRequest, db: Session = Depends(get_db)):
             )
         
         # Generate token for newly registered user
-        access_token = AuthService.create_access_token(str(user.id), "user")
+        access_token = AuthService.create_access_token(str(user.id))
         
         return TokenResponse(
             access_token=access_token,
             token_type="bearer",
-            user_id=str(user.id)
+            user_id=str(user.id),
+            user={
+                "id": str(user.id),
+                "name": user.name,
+                "email": user.email,
+                "phone": user.phone
+            }
         )
     except HTTPException:
         raise
@@ -68,9 +74,13 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
         return TokenResponse(
             access_token=result['access_token'],
             token_type=result['token_type'],
-            user_id=result['user_id']
+            user_id=result['user_id'],
+            user=result.get('user')
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        print(f"LOGIN ERROR: {repr(e)}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"

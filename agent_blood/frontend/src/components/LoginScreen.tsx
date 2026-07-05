@@ -48,10 +48,10 @@ export const LoginScreen: React.FC = () => {
         password
       });
 
-      const { access_token, user_id } = response.data;
+      const { access_token, user_id, user } = response.data;
 
       // Store token and user info
-      login(access_token, user_id);
+      login(access_token, user_id, user?.name || '');
 
       // Redirect to home page to choose role (donor/recipient)
       navigate('/');

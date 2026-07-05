@@ -1,13 +1,64 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores';
+import { api } from '../api';
 import { ProfileCompletionCard } from './ProfileCompletionCard';
 import { FiLogOut, FiUser } from 'react-icons/fi';
 
 export const DonorDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { logout, userId } = useAuthStore();
+  const { logout, userId, userName } = useAuthStore();
   const [showProfileCompletion, setShowProfileCompletion] = useState(true);
+  const [completionPercentage, setCompletionPercentage] = useState(25);
+
+  const fetchProfileCompletion = async () => {
+    try {
+      const response = await api.get(`/api/donors/profile/${userId}`);
+      const donor = response.data;
+
+      // Calculate completion percentage based on filled fields
+      let filledFields = 0;
+      const totalFields = 8; // blood_group, date_of_birth, gender, city, state, emergency_contact_name, emergency_contact_number, available_to_donate
+
+      if (donor.blood_group) filledFields++;
+      if (donor.date_of_birth) filledFields++;
+      if (donor.gender) filledFields++;
+      if (donor.city) filledFields++;
+      if (donor.state) filledFields++;
+      if (donor.emergency_contact_name) filledFields++;
+      if (donor.emergency_contact_number) filledFields++;
+      if (donor.available_to_donate !== undefined) filledFields++;
+
+      const percentage = Math.round((filledFields / totalFields) * 100);
+      setCompletionPercentage(percentage);
+
+      // Hide card if profile is complete
+      if (percentage === 100) {
+        setShowProfileCompletion(false);
+      }
+    } catch (err) {
+      console.error('Failed to fetch profile:', err);
+      setCompletionPercentage(25);
+    }
+  };
+
+  useEffect(() => {
+    if (userId) {
+      fetchProfileCompletion();
+    }
+  }, [userId]);
+
+  // Refetch whenever the component becomes visible (handles return from profile completion)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && userId) {
+        fetchProfileCompletion();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [userId]);
 
   const handleLogout = () => {
     logout();
@@ -23,7 +74,10 @@ export const DonorDashboard: React.FC = () => {
       {/* Header */}
       <div className="bg-white shadow">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-red-600">🩸 Blood Donor Dashboard</h1>
+          <div>
+            <h1 className="text-2xl font-bold text-red-600">🩸 Blood Donor Dashboard</h1>
+            {userName && <p className="text-sm text-gray-600 mt-1">Welcome back, {userName}! 👋</p>}
+          </div>
           <button
             onClick={handleLogout}
             className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition"
@@ -38,7 +92,7 @@ export const DonorDashboard: React.FC = () => {
         {/* Profile Completion Card */}
         {showProfileCompletion && (
           <ProfileCompletionCard
-            completionPercentage={25}
+            completionPercentage={completionPercentage}
             onStartCompletion={handleStartProfileCompletion}
             onDismiss={() => setShowProfileCompletion(false)}
           />

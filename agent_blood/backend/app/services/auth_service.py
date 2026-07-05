@@ -9,7 +9,7 @@ from uuid import UUID
 from typing import Optional
 
 from app.core.config import settings
-from app.models.models import Donor, Recipient, Users
+from app.models.models import Users, DonorProfile
 import bcrypt
 import logging
 
@@ -21,31 +21,14 @@ class AuthService:
 
     @staticmethod
     def hash_password(password: str) -> str:
-        """
-        Hash password using bcrypt
-        
-        Args:
-            password: Plain text password
-            
-        Returns:
-            Hashed password
-        """
+        """Hash password using bcrypt"""
         salt = bcrypt.gensalt()
         hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
         return hashed.decode('utf-8')
 
     @staticmethod
     def verify_password(plain_password: str, hashed_password: str) -> bool:
-        """
-        Verify plain password against hashed password
-        
-        Args:
-            plain_password: Plain text password from user
-            hashed_password: Hashed password from database
-            
-        Returns:
-            True if password matches, False otherwise
-        """
+        """Verify plain password against hashed password"""
         try:
             return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
         except Exception as e:
@@ -53,18 +36,8 @@ class AuthService:
             return False
 
     @staticmethod
-    def create_access_token(user_id: str, user_type: str, expires_hours: int = None) -> str:
-        """
-        Create JWT access token
-        
-        Args:
-            user_id: User UUID
-            user_type: 'donor' or 'recipient'
-            expires_hours: Hours until expiration (default from config)
-            
-        Returns:
-            JWT token string
-        """
+    def create_access_token(user_id: str, expires_hours: int = None) -> str:
+        """Create JWT access token"""
         if expires_hours is None:
             expires_hours = settings.JWT_EXPIRATION_HOURS
             
@@ -72,7 +45,6 @@ class AuthService:
         
         payload = {
             "sub": user_id,
-            "user_type": user_type,
             "exp": expire,
             "iat": datetime.utcnow()
         }
@@ -84,136 +56,6 @@ class AuthService:
         )
         
         return token
-
-    @staticmethod
-    def login_donor(db: Session, email: str, password: str) -> dict:
-        """
-        Login donor with email and password
-        
-        Args:
-            db: Database session
-            email: Donor email (mapped from phone registration)
-            password: Plain text password
-            
-        Returns:
-            {access_token, user_id, token_type}
-            
-        Raises:
-            Exception: If donor not found or password invalid
-        """
-        # For donors, try to find by phone (since registration used phone)
-        # In practice, we'll use email if available
-        donor = db.query(Donor).filter(
-            or_(Donor.phone == email, Donor.id == email)
-        ).first()
-        
-        if not donor:
-            raise Exception("Invalid email or password")
-        
-        if not AuthService.verify_password(password, donor.password_hash):
-            raise Exception("Invalid email or password")
-        
-        access_token = AuthService.create_access_token(str(donor.id), "donor")
-        
-        return {
-            "access_token": access_token,
-            "user_id": str(donor.id),
-            "token_type": "bearer"
-        }
-
-    @staticmethod
-    def login_recipient(db: Session, email: str, password: str) -> dict:
-        """
-        Login recipient with email and password
-        
-        Args:
-            db: Database session
-            email: Recipient email
-            password: Plain text password
-            
-        Returns:
-            {access_token, user_id, token_type}
-            
-        Raises:
-            Exception: If recipient not found or password invalid
-        """
-        recipient = db.query(Recipient).filter(Recipient.email == email).first()
-        
-        if not recipient:
-            raise Exception("Invalid email or password")
-        
-        if not AuthService.verify_password(password, recipient.password_hash):
-            raise Exception("Invalid email or password")
-        
-        access_token = AuthService.create_access_token(str(recipient.id), "recipient")
-        
-        return {
-            "access_token": access_token,
-            "user_id": str(recipient.id),
-            "token_type": "bearer"
-        }
-
-    @staticmethod
-    def login(db: Session, email: str, password: str) -> dict:
-        """
-        Generic login - try both donor and recipient tables
-        User can be either donor or recipient (or both)
-        
-        Args:
-            db: Database session
-            email: Email address
-            password: Plain text password
-            
-        Returns:
-            {access_token, user_id, token_type}
-            
-        Raises:
-            Exception: If user not found in either table or password invalid
-        """
-        # Try recipient first (email is unique in recipients)
-        recipient = db.query(Recipient).filter(Recipient.email == email).first()
-        if recipient and AuthService.verify_password(password, recipient.password_hash):
-            access_token = AuthService.create_access_token(str(recipient.id), "user")
-            return {
-                "access_token": access_token,
-                "user_id": str(recipient.id),
-                "token_type": "bearer"
-            }
-        
-        # Try donor (phone is unique in donors, use email if available)
-        donor = db.query(Donor).filter(
-            or_(Donor.phone == email, Donor.id == email)
-        ).first()
-        if donor and AuthService.verify_password(password, donor.password_hash):
-            access_token = AuthService.create_access_token(str(donor.id), "user")
-            return {
-                "access_token": access_token,
-                "user_id": str(donor.id),
-                "token_type": "bearer"
-            }
-        
-        raise Exception("Invalid email or password")
-
-    @staticmethod
-    def login_by_role(db: Session, email: str, password: str, role: str) -> dict:
-        """
-        Login by role (donor or recipient)
-        
-        Args:
-            db: Database session
-            email: Email address
-            password: Plain text password
-            role: 'donor' or 'recipient'
-            
-        Returns:
-            {access_token, user_id, token_type}
-        """
-        if role == "donor":
-            return AuthService.login_donor(db, email, password)
-        elif role == "recipient":
-            return AuthService.login_recipient(db, email, password)
-        else:
-            raise Exception("Invalid role")
 
     # ==================== Users Table Methods ====================
 
@@ -275,10 +117,14 @@ class AuthService:
         Returns:
             Users object if authentication successful, None otherwise
         """
-        user = db.query(Users).filter(Users.email == email).first()
-        if user and AuthService.verify_password(password, user.password_hash):
-            return user
-        return None
+        try:
+            user = db.query(Users).filter(Users.email == email).first()
+            if user and AuthService.verify_password(password, user.password_hash):
+                return user
+            return None
+        except Exception as e:
+            logger.error(f"Error authenticating user by email {email}: {repr(e)}")
+            return None
 
     @staticmethod
     def authenticate_user_by_phone(
@@ -297,10 +143,14 @@ class AuthService:
         Returns:
             Users object if authentication successful, None otherwise
         """
-        user = db.query(Users).filter(Users.phone == phone).first()
-        if user and AuthService.verify_password(password, user.password_hash):
-            return user
-        return None
+        try:
+            user = db.query(Users).filter(Users.phone == phone).first()
+            if user and AuthService.verify_password(password, user.password_hash):
+                return user
+            return None
+        except Exception as e:
+            logger.error(f"Error authenticating user by phone {phone}: {repr(e)}")
+            return None
 
     @staticmethod
     def get_user_by_id(db: Session, user_id: UUID) -> Optional[Users]:
@@ -360,22 +210,28 @@ class AuthService:
         Raises:
             Exception: If user not found or password invalid
         """
-        user = AuthService.authenticate_user_by_email(db, email, password)
-        
-        if not user:
-            raise Exception("Invalid email or password")
-        
-        access_token = AuthService.create_access_token(str(user.id), "user")
-        
-        return {
-            "access_token": access_token,
-            "user_id": str(user.id),
-            "token_type": "bearer",
-            "user": {
-                "id": str(user.id),
-                "name": user.name,
-                "email": user.email,
-                "phone": user.phone
+        try:
+            user = AuthService.authenticate_user_by_email(db, email, password)
+            
+            if not user:
+                logger.warning(f"Login failed for email: {email}")
+                raise Exception("Invalid email or password")
+            
+            access_token = AuthService.create_access_token(str(user.id))
+            logger.info(f"Successful login for user: {email}")
+            
+            return {
+                "access_token": access_token,
+                "user_id": str(user.id),
+                "token_type": "bearer",
+                "user": {
+                    "id": str(user.id),
+                    "name": user.name,
+                    "email": user.email,
+                    "phone": user.phone
+                }
             }
-        }
+        except Exception as e:
+            logger.error(f"Login error for {email}: {repr(e)}")
+            raise
 

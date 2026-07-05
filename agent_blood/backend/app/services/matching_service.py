@@ -3,7 +3,7 @@ from sqlalchemy import func, and_
 from geoalchemy2.functions import ST_DWithin, ST_Distance, ST_AsText
 from uuid import UUID
 from typing import List, Tuple
-from app.models.models import Donor, Request, BloodGroupEnum
+from app.models.models import DonorProfile, Request, BloodGroupEnum
 from app.utils.blood_compatibility import get_compatible_blood_groups
 
 
@@ -17,12 +17,12 @@ class MatchingService:
         longitude: float,
         radius_km: int = 5,
         limit: int = 15
-    ) -> List[Tuple[Donor, float]]:
+    ) -> List[Tuple[DonorProfile, float]]:
         """
         Find nearby compatible donors for a blood request.
         
         Returns:
-            List of tuples (Donor, distance_in_km) sorted by distance
+            List of tuples (DonorProfile, distance_in_km) sorted by distance
         """
         compatible_blood_groups = get_compatible_blood_groups(blood_group_needed)
         
@@ -46,13 +46,13 @@ class MatchingService:
         distance_in_meters = radius_km * 1000
         
         donors = db.query(
-            Donor,
-            func.ST_Distance(Donor.location, reference_point).label('distance_meters')
+            DonorProfile,
+            func.ST_Distance(DonorProfile.location, reference_point).label('distance_meters')
         ).filter(
             and_(
-                Donor.is_available == True,
-                Donor.blood_group.in_(compatible_enum),
-                ST_DWithin(Donor.location, reference_point, distance_in_meters)
+                DonorProfile.is_available == True,
+                DonorProfile.blood_group.in_(compatible_enum),
+                ST_DWithin(DonorProfile.location, reference_point, distance_in_meters)
             )
         ).order_by('distance_meters').limit(limit).all()
         
@@ -61,7 +61,7 @@ class MatchingService:
         return result
 
     @staticmethod
-    def calculate_donor_score(donor: Donor, distance_km: float) -> float:
+    def calculate_donor_score(donor: DonorProfile, distance_km: float) -> float:
         """
         Calculate a score for donor ranking.
         Takes into account reliability, distance, and other factors.

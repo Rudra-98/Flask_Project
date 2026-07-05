@@ -3,7 +3,8 @@ import { create } from 'zustand';
 interface AuthStore {
   token: string | null;
   userId: string | null;
-  login: (token: string, userId: string) => void;
+  userName: string | null;
+  login: (token: string, userId: string, userName?: string) => void;
   logout: () => void;
   isAuthenticated: () => boolean;
 }
@@ -11,17 +12,20 @@ interface AuthStore {
 export const useAuthStore = create<AuthStore>((set, get) => ({
   token: localStorage.getItem('access_token'),
   userId: localStorage.getItem('user_id'),
+  userName: localStorage.getItem('user_name'),
   
-  login: (token, userId) => {
+  login: (token, userId, userName = '') => {
     localStorage.setItem('access_token', token);
     localStorage.setItem('user_id', userId);
-    set({ token, userId });
+    localStorage.setItem('user_name', userName);
+    set({ token, userId, userName });
   },
   
   logout: () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user_id');
-    set({ token: null, userId: null });
+    localStorage.removeItem('user_name');
+    set({ token: null, userId: null, userName: null });
   },
   
   isAuthenticated: () => !!get().token,

@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
+  const { logout, userName } = useAuthStore();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated());
 
   const handleLogout = () => {
@@ -20,7 +20,9 @@ export const HomePage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
           <h1 className="text-3xl font-bold text-red-600">🩸 BloodMatch</h1>
           <div className="space-x-4">
-            <span className="text-gray-600 font-semibold">Welcome back!</span>
+            <span className="text-gray-600 font-semibold">
+              {userName ? `Welcome back, ${userName}!` : 'Welcome back!'}
+            </span>
             <button
               onClick={handleLogout}
               className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition font-semibold inline-flex items-center gap-2"

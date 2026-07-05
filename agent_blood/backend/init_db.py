@@ -4,7 +4,7 @@ Run this after PostgreSQL is set up
 """
 
 from app.core.database import Base, engine
-from app.models.models import Donor, Recipient, Request, DonorResponse
+from app.models.models import DonorProfile, Request, DonorResponse, Users
 
 
 def init_db():

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../stores';
 import api from '../api';
 
 import { BLOOD_GROUPS, URGENCY_LEVELS } from '../config';
@@ -8,6 +9,7 @@ import { FiMapPin, FiDroplet, FiAlertTriangle } from 'react-icons/fi';
 
 export const RecipientRequestScreen: React.FC = () => {
   const navigate = useNavigate();
+  const { userId } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
@@ -62,20 +64,8 @@ export const RecipientRequestScreen: React.FC = () => {
     setLoading(true);
 
     try {
-      // First create a recipient record (simplified flow)
-      const recipientResponse = await api.post('/api/recipients/register', {
-        name: formData.name,
-        phone: formData.phone,
-        hospital_name: formData.hospital_name,
-        latitude: formData.latitude,
-        longitude: formData.longitude,
-        blood_group_needed: formData.blood_group_needed,
-        urgency: formData.urgency,
-      });
-
-      // Then create the request
-      const requestResponse = await api.post('/api/requests/create', {
-        recipient_id: recipientResponse.data.id,
+      // Create the blood request directly (no separate recipient registration needed)
+      const requestResponse = await api.post(`/api/requests/${userId}/create`, {
         blood_group_needed: formData.blood_group_needed,
         latitude: formData.latitude,
         longitude: formData.longitude,
@@ -84,8 +74,10 @@ export const RecipientRequestScreen: React.FC = () => {
         radius_km: formData.radius_km,
       });
 
-      // Navigate to donor list screen
-      navigate(`/recipient/donors/${requestResponse.data.id}`);
+      // Navigate to donor list screen with compatible donors data
+      navigate(`/recipient/donors/${requestResponse.data.id}`, {
+        state: { compatibleDonors: requestResponse.data.compatible_donors }
+      });
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to create request');
     } finally {

@@ -82,19 +82,36 @@ export const DonorRegistrationScreen: React.FC = () => {
 
     setLoading(true);
     try {
-      const response = await api.post('/api/donors/register', {
+      // Step 1: Register user account
+      const userResponse = await api.post('/api/auth/register', {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        blood_group: formData.blood_group,
-        city: 'To be updated', // Will be completed in profile
-        latitude: 28.6139, // Default to India center, will update during profile completion
-        longitude: 77.2090,
         password: formData.password,
       });
 
-      login(response.data.access_token, response.data.user_id);
-      navigate('/donor/dashboard');
+      const userId = userResponse.data.user_id;
+      const accessToken = userResponse.data.access_token;
+
+      // Step 2: Create donor profile
+      try {
+        await api.post(`/api/donors/${userId}/profile`, {
+          blood_group: formData.blood_group,
+          city: 'To be updated', // Will be completed in profile
+          latitude: 28.6139, // Default to India center, will update during profile completion
+          longitude: 77.2090,
+        });
+      } catch (profileErr: any) {
+        const profileError = profileErr.response?.data?.detail || 'Failed to create donor profile';
+        console.error('Profile creation error:', profileError);
+        setError(`Registration successful but ${profileError}. Please try again.`);
+        setLoading(false);
+        return;
+      }
+
+      // Login and navigate
+      login(accessToken, userId, formData.name);
+      navigate('/donor/profile-completion');
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Registration failed. Please try again.');
     } finally {

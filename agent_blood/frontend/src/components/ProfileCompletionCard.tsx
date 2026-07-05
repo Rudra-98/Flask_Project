@@ -60,6 +60,10 @@ export const ProfileCompletionCard: React.FC<ProfileCompletionCardProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <FiCheckCircle size={16} className="text-green-500" />
+                  Blood Group
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <FiCheckCircle size={16} className="text-green-500" />
                   Date of Birth
                 </div>
                 <div className="flex items-center gap-2 text-sm text-gray-600">

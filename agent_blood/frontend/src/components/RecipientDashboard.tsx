@@ -5,7 +5,7 @@ import { FiLogOut, FiDroplet, FiMapPin } from 'react-icons/fi';
 
 export const RecipientDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { logout, userName } = useAuthStore();
 
   const handleLogout = () => {
     logout();
@@ -17,7 +17,10 @@ export const RecipientDashboard: React.FC = () => {
       {/* Header */}
       <div className="bg-white shadow">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-blue-600">💧 Blood Recipient Dashboard</h1>
+          <div>
+            <h1 className="text-2xl font-bold text-blue-600">💧 Blood Recipient Dashboard</h1>
+            {userName && <p className="text-sm text-gray-600 mt-1">Welcome back, {userName}! 👋</p>}
+          </div>
           <button
             onClick={handleLogout}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"

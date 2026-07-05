@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores';
 import { api } from '../api';
 import { FiArrowLeft, FiAlertCircle, FiMapPin } from 'react-icons/fi';
 import { LocationPicker } from './LocationPicker';
+import { BLOOD_GROUPS } from '../config';
 
 export const ProfileCompletionForm: React.FC = () => {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export const ProfileCompletionForm: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
 
   const [formData, setFormData] = useState({
+    bloodGroup: '',
     dateOfBirth: '',
     gender: '',
     city: '',
@@ -42,8 +44,8 @@ export const ProfileCompletionForm: React.FC = () => {
     setError('');
 
     if (currentStep === 1) {
-      if (!formData.dateOfBirth || !formData.gender) {
-        setError('Please fill in all required fields');
+      if (!formData.bloodGroup) {
+        setError('Please select your blood group');
         return;
       }
       setCurrentStep(2);
@@ -51,7 +53,7 @@ export const ProfileCompletionForm: React.FC = () => {
     }
 
     if (currentStep === 2) {
-      if (!formData.city || !formData.state) {
+      if (!formData.dateOfBirth || !formData.gender) {
         setError('Please fill in all required fields');
         return;
       }
@@ -60,6 +62,15 @@ export const ProfileCompletionForm: React.FC = () => {
     }
 
     if (currentStep === 3) {
+      if (!formData.city || !formData.state) {
+        setError('Please fill in all required fields');
+        return;
+      }
+      setCurrentStep(4);
+      return;
+    }
+
+    if (currentStep === 4) {
       if (!formData.emergencyContactName || !formData.emergencyContactNumber) {
         setError('Please fill in all required fields');
         return;
@@ -68,6 +79,7 @@ export const ProfileCompletionForm: React.FC = () => {
       setLoading(true);
       try {
         await api.patch(`/api/donors/${userId}/profile`, {
+          blood_group: formData.bloodGroup,
           date_of_birth: formData.dateOfBirth,
           gender: formData.gender,
           city: formData.city,
@@ -109,7 +121,7 @@ export const ProfileCompletionForm: React.FC = () => {
           {/* Progress Indicator */}
           <div className="mb-8">
             <div className="flex justify-between mb-4">
-              {[1, 2, 3].map((step) => (
+              {[1, 2, 3, 4].map((step) => (
                 <div key={step} className="flex-1">
                   <div
                     className={`h-2 rounded-full mx-2 transition-all ${
@@ -121,7 +133,7 @@ export const ProfileCompletionForm: React.FC = () => {
               ))}
             </div>
             <p className="text-center text-sm text-gray-500">
-              Step {currentStep} of 3 - Complete Your Profile ({Math.round((currentStep / 3) * 75) + 25}% Complete)
+              Step {currentStep} of 4 - Complete Your Profile ({Math.round((currentStep / 4) * 100)}% Complete)
             </p>
           </div>
 
@@ -134,8 +146,42 @@ export const ProfileCompletionForm: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Step 1: Basic Information */}
+            {/* Step 1: Blood Group */}
             {currentStep === 1 && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800 mb-4">Blood Group</h2>
+                  <p className="text-gray-600 mb-6">
+                    Select your blood group to help patients find compatible donors
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">
+                    Blood Group *
+                  </label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {BLOOD_GROUPS.map((bg) => (
+                      <button
+                        key={bg}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, bloodGroup: bg }))}
+                        className={`py-3 px-3 rounded-lg font-semibold text-sm transition-all ${
+                          formData.bloodGroup === bg
+                            ? 'bg-red-600 text-white ring-2 ring-red-400'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        {bg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Personal Information */}
+            {currentStep === 2 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800 mb-4">Personal Information</h2>
@@ -178,8 +224,8 @@ export const ProfileCompletionForm: React.FC = () => {
               </div>
             )}
 
-            {/* Step 2: Location Information */}
-            {currentStep === 2 && (
+            {/* Step 3: Location Information */}
+            {currentStep === 3 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800 mb-4">Location Information</h2>
@@ -232,8 +278,8 @@ export const ProfileCompletionForm: React.FC = () => {
               </div>
             )}
 
-            {/* Step 3: Emergency Contact & Availability */}
-            {currentStep === 3 && (
+            {/* Step 4: Emergency Contact & Availability */}
+            {currentStep === 4 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800 mb-4">Emergency & Availability</h2>
@@ -317,7 +363,7 @@ export const ProfileCompletionForm: React.FC = () => {
                 disabled={loading}
                 className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold rounded-lg transition"
               >
-                {loading ? 'Saving...' : currentStep === 3 ? 'Complete Profile' : 'Next'}
+                {loading ? 'Saving...' : currentStep === 4 ? 'Complete Profile' : 'Next'}
               </button>
             </div>
           </form>

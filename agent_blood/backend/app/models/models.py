@@ -40,13 +40,10 @@ class DonorResponseStatusEnum(str, enum.Enum):
     NO_RESPONSE = "no_response"
 
 
-class Donor(Base):
-    __tablename__ = "donors"
+class DonorProfile(Base):
+    __tablename__ = "donor_profiles"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=True)
-    name = Column(String(100), nullable=False)
-    phone = Column(String(15), unique=True, nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), primary_key=True, nullable=False)
     blood_group = Column(SQLEnum(BloodGroupEnum), nullable=False)
     location = Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)
     city = Column(String(100), nullable=False)
@@ -64,38 +61,20 @@ class Donor(Base):
     avg_response_time_minutes = Column(Float, default=0.0)
     reliability_score = Column(Float, default=1.0)
     created_at = Column(DateTime, default=datetime.utcnow)
-    
-    # Password for auth (in production use proper hashing)
-    password_hash = Column(String(255), nullable=False)
-
-
-class Recipient(Base):
-    __tablename__ = "recipients"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=True)
-    name = Column(String(100), nullable=False)
-    email = Column(String(100), unique=True, nullable=False)
-    phone = Column(String(15), nullable=False)
-    hospital_name = Column(String(200), nullable=False)
-    location = Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)
-    blood_group_needed = Column(SQLEnum(BloodGroupEnum), nullable=False)
-    urgency = Column(SQLEnum(UrgencyEnum), default=UrgencyEnum.URGENT)
-    password_hash = Column(String(255), nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class Request(Base):
     __tablename__ = "requests"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    recipient_id = Column(UUID(as_uuid=True), ForeignKey('recipients.id'), nullable=False)
+    recipient_user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False)
     blood_group_needed = Column(SQLEnum(BloodGroupEnum), nullable=False)
     location = Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)
     hospital_name = Column(String(200), nullable=False)
     urgency = Column(SQLEnum(UrgencyEnum), nullable=False)
     status = Column(SQLEnum(RequestStatusEnum), default=RequestStatusEnum.PENDING)
-    selected_donor_id = Column(UUID(as_uuid=True), ForeignKey('donors.id'), nullable=True)
+    selected_donor_user_id = Column(UUID(as_uuid=True), ForeignKey('donor_profiles.user_id'), nullable=True)
     radius_km = Column(Integer, default=5)
     created_at = Column(DateTime, default=datetime.utcnow)
     fulfilled_at = Column(DateTime, nullable=True)
@@ -106,7 +85,7 @@ class DonorResponse(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     request_id = Column(UUID(as_uuid=True), ForeignKey('requests.id'), nullable=False)
-    donor_id = Column(UUID(as_uuid=True), ForeignKey('donors.id'), nullable=False)
+    donor_user_id = Column(UUID(as_uuid=True), ForeignKey('donor_profiles.user_id'), nullable=False)
     status = Column(SQLEnum(DonorResponseStatusEnum), nullable=False)
     notified_at = Column(DateTime, default=datetime.utcnow)
     responded_at = Column(DateTime, nullable=True)

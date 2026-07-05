@@ -11,17 +11,17 @@ from app.utils.notifications import notification_service
 router = APIRouter(prefix="/api/donors", tags=["donor-responses"])
 
 
-@router.post("/{donor_id}/accept/{request_id}")
-def accept_request(donor_id: UUID, request_id: UUID, db: Session = Depends(get_db)):
+@router.post("/{donor_user_id}/accept/{request_id}")
+def accept_request(donor_user_id: UUID, request_id: UUID, db: Session = Depends(get_db)):
     """Donor accepts a blood request"""
-    donor = DonorService.get_donor_profile(db, donor_id)
+    donor = DonorService.get_donor_profile(db, donor_user_id)
     if not donor:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Donor not found"
         )
     
-    response = DonorResponseService.donor_accept(db, request_id, donor_id)
+    response = DonorResponseService.donor_accept(db, request_id, donor_user_id)
     if not response:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -35,17 +35,17 @@ def accept_request(donor_id: UUID, request_id: UUID, db: Session = Depends(get_d
     }
 
 
-@router.post("/{donor_id}/decline/{request_id}")
-def decline_request(donor_id: UUID, request_id: UUID, db: Session = Depends(get_db)):
+@router.post("/{donor_user_id}/decline/{request_id}")
+def decline_request(donor_user_id: UUID, request_id: UUID, db: Session = Depends(get_db)):
     """Donor declines a blood request"""
-    donor = DonorService.get_donor_profile(db, donor_id)
+    donor = DonorService.get_donor_profile(db, donor_user_id)
     if not donor:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Donor not found"
         )
     
-    response = DonorResponseService.donor_decline(db, request_id, donor_id)
+    response = DonorResponseService.donor_decline(db, request_id, donor_user_id)
     if not response:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

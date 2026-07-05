@@ -8,7 +8,7 @@ from typing import Set, Dict
 
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models.models import Donor, Recipient, Request, DonorResponse
+from app.models.models import DonorProfile, Request, DonorResponse, Users
 from app.api import donors, requests as requests_api, donor_responses, auth
 from app.services.request_service import RecipientRequestService, DonorResponseService
 

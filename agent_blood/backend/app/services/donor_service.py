@@ -6,74 +6,105 @@ from typing import List, Optional
 from datetime import datetime
 
 from app.models.models import (
-    Donor, Recipient, Request, DonorResponse, Users,
+    DonorProfile, Request, DonorResponse, Users,
     BloodGroupEnum, UrgencyEnum, RequestStatusEnum, DonorResponseStatusEnum
 )
 from app.schemas.schemas import DonorForMatching
 from app.utils.blood_compatibility import get_compatible_blood_groups
-from app.utils.security import hash_password, verify_password
 
 
 class DonorService:
     @staticmethod
-    def register_donor(
+    def create_donor_profile(
         db: Session,
-        name: str,
-        email: str,
-        phone: str,
+        user_id: UUID,
         blood_group: str,
         latitude: float,
         longitude: float,
         city: str,
-        password: str
-    ) -> Optional[Donor]:
+        state: Optional[str] = None,
+        date_of_birth: Optional[str] = None,
+        gender: Optional[str] = None,
+        emergency_contact_name: Optional[str] = None,
+        emergency_contact_number: Optional[str] = None
+    ) -> Optional[DonorProfile]:
         """
-        Register a new donor
-        1. Create user in Users table
-        2. Create donor record linked to user
+        Create donor profile for existing user
         """
-        from app.services.auth_service import AuthService
-        
-        # Check if donor already exists
-        existing = db.query(Donor).filter(Donor.phone == phone).first()
+        # Check if profile already exists
+        existing = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
         if existing:
             return None
         
-        # Create user in Users table first
-        user = AuthService.register_user(db, name, email, phone, password)
-        if not user:
-            # User already exists with this email or phone
-            return None
+        # Parse blood group safely
+        try:
+            bg_key = blood_group.replace("+", "_PLUS").replace("-", "_MINUS")
+            blood_group_enum = BloodGroupEnum[bg_key]
+        except (KeyError, AttributeError) as e:
+            raise ValueError(f"Invalid blood group: {blood_group}. Valid groups are: O+, O-, A+, A-, B+, B-, AB+, AB-")
         
         # Create point geometry
         location_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
         
-        donor = Donor(
-            user_id=user.id,
-            name=name,
-            phone=phone,
-            blood_group=BloodGroupEnum[blood_group.replace("+", "_PLUS").replace("-", "_MINUS")],
+        donor_profile = DonorProfile(
+            user_id=user_id,
+            blood_group=blood_group_enum,
             location=location_point,
             city=city,
-            password_hash=hash_password(password),
+            state=state,
+            date_of_birth=date_of_birth,
+            gender=gender,
+            emergency_contact_name=emergency_contact_name,
+            emergency_contact_number=emergency_contact_number,
             is_available=True
         )
-        db.add(donor)
+        db.add(donor_profile)
         db.commit()
-        db.refresh(donor)
-        return donor
+        db.refresh(donor_profile)
+        return donor_profile
 
     @staticmethod
-    def get_donor_profile(db: Session, donor_id: UUID) -> Optional[Donor]:
-        """Get donor profile"""
-        return db.query(Donor).filter(Donor.id == donor_id).first()
+    def get_donor_profile(db: Session, user_id: UUID) -> Optional[DonorProfile]:
+        """Get donor profile by user_id"""
+        return db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
 
     @staticmethod
-    def update_availability(db: Session, donor_id: UUID, is_available: bool) -> Optional[Donor]:
+    def get_donor_with_user(db: Session, user_id: UUID) -> Optional[dict]:
+        """Get donor profile with user information"""
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
+        if not donor:
+            return None
+        
+        user = db.query(Users).filter(Users.id == user_id).first()
+        if not user:
+            return None
+        
+        return {
+            "user_id": user_id,
+            "name": user.name,
+            "email": user.email,
+            "phone": user.phone,
+            "blood_group": donor.blood_group.value,
+            "city": donor.city,
+            "state": donor.state,
+            "date_of_birth": donor.date_of_birth,
+            "gender": donor.gender,
+            "is_available": donor.is_available,
+            "total_donations": donor.total_donations,
+            "times_accepted": donor.times_accepted,
+            "times_showed_up": donor.times_showed_up,
+            "reliability_score": donor.reliability_score,
+            "created_at": donor.created_at
+        }
+
+
+    @staticmethod
+    def update_availability(db: Session, user_id: UUID, is_available: bool) -> Optional[DonorProfile]:
         """Update donor availability"""
-        donor = db.query(Donor).filter(Donor.id == donor_id).first()
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
         if donor:
             donor.is_available = is_available
+            donor.updated_at = datetime.utcnow()
             db.commit()
             db.refresh(donor)
         return donor
@@ -81,7 +112,8 @@ class DonorService:
     @staticmethod
     def update_profile(
         db: Session,
-        donor_id: UUID,
+        user_id: UUID,
+        blood_group: Optional[str] = None,
         date_of_birth: Optional[str] = None,
         gender: Optional[str] = None,
         city: Optional[str] = None,
@@ -91,12 +123,36 @@ class DonorService:
         emergency_contact_name: Optional[str] = None,
         emergency_contact_number: Optional[str] = None,
         available_to_donate: Optional[bool] = None
-    ) -> Optional[Donor]:
-        """Update donor profile with additional information"""
-        donor = db.query(Donor).filter(Donor.id == donor_id).first()
-        if not donor:
-            return None
+    ) -> Optional[DonorProfile]:
+        """Update donor profile with additional information. Creates profile if it doesn't exist."""
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
         
+        # Fallback: Create profile if it doesn't exist (e.g., if registration profile creation failed)
+        if not donor:
+            if not blood_group or not latitude or not longitude:
+                return None
+            try:
+                donor = DonorService.create_donor_profile(
+                    db,
+                    user_id=user_id,
+                    blood_group=blood_group,
+                    latitude=latitude,
+                    longitude=longitude,
+                    city=city or 'To be updated',
+                    state=state
+                )
+                if not donor:
+                    return None
+            except Exception as e:
+                raise ValueError(f"Failed to create donor profile: {str(e)}")
+        
+        if blood_group:
+            try:
+                bg_key = blood_group.replace("+", "_PLUS").replace("-", "_MINUS")
+                blood_group_enum = BloodGroupEnum[bg_key]
+                donor.blood_group = blood_group_enum
+            except (KeyError, AttributeError) as e:
+                raise ValueError(f"Invalid blood group: {blood_group}. Valid groups are: O+, O-, A+, A-, B+, B-, AB+, AB-")
         if date_of_birth:
             donor.date_of_birth = date_of_birth
         if gender:
@@ -106,7 +162,6 @@ class DonorService:
         if state:
             donor.state = state
         if latitude is not None and longitude is not None:
-            from sqlalchemy import func
             location_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
             donor.location = location_point
         if emergency_contact_name:
@@ -116,27 +171,20 @@ class DonorService:
         if available_to_donate is not None:
             donor.available_to_donate = available_to_donate
         
+        donor.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(donor)
         return donor
 
     @staticmethod
-    def authenticate_donor(db: Session, phone: str, password: str) -> Optional[Donor]:
-        """Authenticate donor with phone and password"""
-        donor = db.query(Donor).filter(Donor.phone == phone).first()
-        if donor and verify_password(password, donor.password_hash):
-            return donor
-        return None
-
-    @staticmethod
     def update_donor_stats(
         db: Session,
-        donor_id: UUID,
+        user_id: UUID,
         response_time_minutes: Optional[float] = None,
         showed_up: bool = False
     ) -> None:
         """Update donor statistics after donation"""
-        donor = db.query(Donor).filter(Donor.id == donor_id).first()
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
         if donor:
             if response_time_minutes is not None:
                 # Update average response time
@@ -157,4 +205,5 @@ class DonorService:
             
             donor.total_donations += 1
             donor.last_donated = datetime.utcnow()
+            donor.updated_at = datetime.utcnow()
             db.commit()
