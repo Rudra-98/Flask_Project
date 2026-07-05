@@ -173,28 +173,11 @@ class DonorForMatching(BaseModel):
         from_attributes = True
 
 
-class RequestWithDonorsResponse(BaseModel):
-    """Blood request with compatible donors"""
-    id: UUID
-    recipient_user_id: UUID
-    blood_group_needed: str
-    hospital_name: str
-    urgency: str
-    status: str
-    selected_donor_user_id: Optional[UUID]
-    radius_km: int
-    created_at: datetime
-    fulfilled_at: Optional[datetime]
-    compatible_donors: List[DonorForMatching] = []
-
-    class Config:
-        from_attributes = True
-
-
 class CompatibleDonorsResponse(BaseModel):
     """Compatible donors response"""
     donors: List[DonorForMatching]
     total: int
+
 
 
 # ============= DONOR RESPONSE SCHEMAS =============

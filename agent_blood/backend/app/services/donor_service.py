@@ -1,6 +1,8 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from geoalchemy2 import Geometry
 from geoalchemy2.functions import ST_DWithin, ST_Distance
+from geoalchemy2.elements import WKTElement
 from uuid import UUID
 from typing import List, Optional
 from datetime import datetime
@@ -43,8 +45,8 @@ class DonorService:
         except (KeyError, AttributeError) as e:
             raise ValueError(f"Invalid blood group: {blood_group}. Valid groups are: O+, O-, A+, A-, B+, B-, AB+, AB-")
         
-        # Create point geometry
-        location_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
+        # Create point geometry using WKTElement
+        location_point = WKTElement(f'POINT({longitude} {latitude})', srid=4326)
         
         donor_profile = DonorProfile(
             user_id=user_id,
@@ -162,7 +164,7 @@ class DonorService:
         if state:
             donor.state = state
         if latitude is not None and longitude is not None:
-            location_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
+            location_point = WKTElement(f'POINT({longitude} {latitude})', srid=4326)
             donor.location = location_point
         if emergency_contact_name:
             donor.emergency_contact_name = emergency_contact_name

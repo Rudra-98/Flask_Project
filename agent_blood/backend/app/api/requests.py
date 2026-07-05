@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.schemas.schemas import (
     RequestCreateRequest, RequestStatusResponse, CompatibleDonorsResponse,
-    DonorForMatching, RequestWithDonorsResponse
+    DonorForMatching
 )
 from app.services.request_service import RecipientRequestService, DonorResponseService
 from app.services.matching_service import MatchingService
@@ -15,13 +15,13 @@ from app.utils.notifications import notification_service
 router = APIRouter(prefix="/api/requests", tags=["requests"])
 
 
-@router.post("/{recipient_user_id}/create", response_model=RequestWithDonorsResponse)
+@router.post("/{recipient_user_id}/create", response_model=RequestStatusResponse)
 def create_blood_request(
     recipient_user_id: UUID,
     request: RequestCreateRequest,
     db: Session = Depends(get_db)
 ):
-    """Create a new blood request by recipient and automatically find compatible donors"""
+    """Create a new blood request by recipient"""
     blood_request = RecipientRequestService.create_blood_request(
         db,
         recipient_user_id=recipient_user_id,
@@ -39,32 +39,6 @@ def create_blood_request(
             detail="Failed to create request"
         )
     
-    # Automatically find compatible donors
-    compatible_donors = MatchingService.find_compatible_donors(
-        db,
-        blood_request.id,
-        request.blood_group_needed.value,
-        request.latitude,
-        request.longitude,
-        request.radius_km
-    )
-    
-    # Build donor list with user details
-    donors_list = []
-    for donor_profile, distance_km in compatible_donors:
-        donor_with_user = DonorService.get_donor_with_user(db, donor_profile.user_id)
-        if donor_with_user:
-            donors_list.append(DonorForMatching(
-                user_id=donor_profile.user_id,
-                name=donor_with_user["name"],
-                phone=donor_with_user["phone"],
-                blood_group=donor_with_user["blood_group"],
-                distance_km=distance_km,
-                reliability_score=donor_with_user["reliability_score"],
-                times_accepted=donor_with_user["times_accepted"],
-                times_showed_up=donor_with_user["times_showed_up"]
-            ))
-    
     return {
         "id": blood_request.id,
         "recipient_user_id": blood_request.recipient_user_id,
@@ -75,8 +49,7 @@ def create_blood_request(
         "selected_donor_user_id": blood_request.selected_donor_user_id,
         "radius_km": blood_request.radius_km,
         "created_at": blood_request.created_at,
-        "fulfilled_at": blood_request.fulfilled_at,
-        "compatible_donors": donors_list
+        "fulfilled_at": blood_request.fulfilled_at
     }
 
 
@@ -106,7 +79,7 @@ def get_compatible_donors(request_id: UUID, db: Session = Depends(get_db)):
             detail="Invalid request location"
         )
     
-    # Find compatible donors
+    # Find compatible donors within radius
     donors_with_distance = MatchingService.find_compatible_donors(
         db,
         request_id,
@@ -116,25 +89,26 @@ def get_compatible_donors(request_id: UUID, db: Session = Depends(get_db)):
         blood_request.radius_km,
         limit=15
     )
-    
-    donor_responses = []
-    for donor, distance_km in donors_with_distance:
-        donor_responses.append(
-            DonorForMatching(
-                user_id=donor.user_id,
-                name=donor.name,
-                phone=donor.phone,
-                blood_group=donor.blood_group.value,
+
+    # Build donor list with user details
+    donors_list = []
+    for donor_profile, distance_km in donors_with_distance:
+        donor_with_user = DonorService.get_donor_with_user(db, donor_profile.user_id)
+        if donor_with_user:
+            donors_list.append(DonorForMatching(
+                user_id=donor_profile.user_id,
+                name=donor_with_user["name"],
+                phone=donor_with_user["phone"],
+                blood_group=donor_with_user["blood_group"],
                 distance_km=distance_km,
-                reliability_score=donor.reliability_score,
-                times_accepted=donor.times_accepted,
-                times_showed_up=donor.times_showed_up
-            )
-        )
-    
+                reliability_score=donor_with_user["reliability_score"],
+                times_accepted=donor_with_user["times_accepted"],
+                times_showed_up=donor_with_user["times_showed_up"]
+            ))
+
     return {
-        "donors": donor_responses,
-        "total": len(donor_responses)
+        "donors": donors_list,
+        "total": len(donors_list)
     }
 
 

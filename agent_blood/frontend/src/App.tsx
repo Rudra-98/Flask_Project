@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { HomePage } from './components/HomePage';
+import { DashboardLayout } from './components/DashboardLayout';
 import { LandingPage } from './components/LandingPage';
 import { LoginScreen } from './components/LoginScreen';
 import { DonorDashboard } from './components/DonorDashboard';
@@ -14,9 +15,9 @@ import { useAuthStore } from './stores';
 function App() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated());
 
-  // Component to handle home route - shows landing page or home based on auth
+  // Component to handle home route - shows landing page or dashboard based on auth
   const HomeRoute = () => {
-    return isAuthenticated ? <HomePage /> : <LandingPage />;
+    return isAuthenticated ? <DashboardLayout /> : <LandingPage />;
   };
 
   return (

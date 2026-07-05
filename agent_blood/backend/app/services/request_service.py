@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from geoalchemy2.elements import WKTElement
 from uuid import UUID
 from typing import Optional, List
 from datetime import datetime
@@ -23,12 +24,12 @@ class RecipientRequestService:
         radius_km: int = 5
     ) -> Optional[Request]:
         """Create a new blood request from recipient"""
-        reference_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
+        location_point = WKTElement(f'POINT({longitude} {latitude})', srid=4326)
         
         request = Request(
             recipient_user_id=recipient_user_id,
             blood_group_needed=blood_group_needed,
-            location=reference_point,
+            location=location_point,
             hospital_name=hospital_name,
             urgency=urgency,
             radius_km=radius_km,
