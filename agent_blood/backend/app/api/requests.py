@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.schemas.schemas import (
     RequestCreateRequest, RequestStatusResponse, CompatibleDonorsResponse,
-    DonorForMatching
+    DonorForMatching, RequestWithDonorsResponse
 )
 from app.services.request_service import RecipientRequestService, DonorResponseService
 from app.services.matching_service import MatchingService
@@ -15,14 +15,14 @@ from app.utils.notifications import notification_service
 router = APIRouter(prefix="/api/requests", tags=["requests"])
 
 
-@router.post("/{recipient_user_id}/create", response_model=RequestStatusResponse)
+@router.post("/{recipient_user_id}/create", response_model=RequestWithDonorsResponse)
 def create_blood_request(
     recipient_user_id: UUID,
     request: RequestCreateRequest,
     db: Session = Depends(get_db)
 ):
-    """Create a new blood request by recipient"""
-    blood_request = RecipientRequestService.create_blood_request(
+    """Create a new blood request and immediately return matched donors"""
+    blood_request = RecipientRequestService.save_new_request(
         db,
         recipient_user_id=recipient_user_id,
         blood_group_needed=request.blood_group_needed.value,
@@ -32,13 +32,39 @@ def create_blood_request(
         urgency=request.urgency.value,
         radius_km=request.radius_km
     )
-    
+
     if not blood_request:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to create request"
         )
-    
+
+    # Automatically find compatible donors after creating the request
+    donors_with_distance = MatchingService.find_compatible_donors(
+        db,
+        blood_request.id,
+        blood_request.blood_group_needed.value,
+        request.latitude,
+        request.longitude,
+        blood_request.radius_km,
+        limit=15
+    )
+
+    donors_list = []
+    for donor_profile, distance_km in donors_with_distance:
+        donor_with_user = DonorService.get_donor_with_user(db, donor_profile.user_id)
+        if donor_with_user:
+            donors_list.append(DonorForMatching(
+                user_id=donor_profile.user_id,
+                name=donor_with_user["name"],
+                phone=donor_with_user["phone"],
+                blood_group=donor_with_user["blood_group"],
+                distance_km=distance_km,
+                reliability_score=donor_with_user["reliability_score"],
+                times_accepted=donor_with_user["times_accepted"],
+                times_showed_up=donor_with_user["times_showed_up"]
+            ))
+
     return {
         "id": blood_request.id,
         "recipient_user_id": blood_request.recipient_user_id,
@@ -49,7 +75,9 @@ def create_blood_request(
         "selected_donor_user_id": blood_request.selected_donor_user_id,
         "radius_km": blood_request.radius_km,
         "created_at": blood_request.created_at,
-        "fulfilled_at": blood_request.fulfilled_at
+        "fulfilled_at": blood_request.fulfilled_at,
+        "donors": donors_list,
+        "donor_count": len(donors_list),
     }
 
 

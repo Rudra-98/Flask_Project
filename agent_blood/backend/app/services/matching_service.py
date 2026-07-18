@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func, and_
-from geoalchemy2.functions import ST_DWithin, ST_Distance, ST_AsText
+from sqlalchemy import func, and_, cast
+from geoalchemy2.functions import ST_DWithin, ST_Distance
+from geoalchemy2.types import Geography
 from uuid import UUID
 from typing import List, Tuple
 from app.models.models import DonorProfile, Request, BloodGroupEnum
@@ -40,19 +41,21 @@ class MatchingService:
         
         # Create reference point in WGS84 (lat/lon)
         reference_point = func.ST_GeomFromText(f'POINT({longitude} {latitude})', 4326)
-        
-        # Query: Find available donors with compatible blood group within radius
-        # Using ST_DWithin for distance check and ST_Distance for actual distance
+
+        # Cast to geography so PostGIS measures in metres, not degrees
+        donor_geog   = cast(DonorProfile.location, Geography(srid=4326))
+        request_geog = cast(reference_point,        Geography(srid=4326))
+
         distance_in_meters = radius_km * 1000
-        
+
         donors = db.query(
             DonorProfile,
-            func.ST_Distance(DonorProfile.location, reference_point).label('distance_meters')
+            ST_Distance(donor_geog, request_geog).label('distance_meters')
         ).filter(
             and_(
                 DonorProfile.is_available == True,
                 DonorProfile.blood_group.in_(compatible_enum),
-                ST_DWithin(DonorProfile.location, reference_point, distance_in_meters)
+                ST_DWithin(donor_geog, request_geog, distance_in_meters)
             )
         ).order_by('distance_meters').limit(limit).all()
         

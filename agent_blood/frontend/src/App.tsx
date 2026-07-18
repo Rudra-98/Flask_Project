@@ -1,6 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { HomePage } from './components/HomePage';
-import { DashboardLayout } from './components/DashboardLayout';
 import { LandingPage } from './components/LandingPage';
 import { LoginScreen } from './components/LoginScreen';
 import { DonorDashboard } from './components/DonorDashboard';
@@ -17,7 +16,7 @@ function App() {
 
   // Component to handle home route - shows landing page or dashboard based on auth
   const HomeRoute = () => {
-    return isAuthenticated ? <DashboardLayout /> : <LandingPage />;
+    return isAuthenticated ? <HomePage /> : <LandingPage />;
   };
 
   return (

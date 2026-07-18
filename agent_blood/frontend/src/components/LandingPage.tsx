@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiDroplet, FiHeart, FiMapPin, FiZap, FiMessageCircle, FiArrowRight } from 'react-icons/fi';
+import { FiDroplet, FiHeart, FiMapPin, FiZap, FiMessageCircle, FiArrowRight, FiUser } from 'react-icons/fi';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -13,8 +13,9 @@ export const LandingPage: React.FC = () => {
           <h1 className="text-3xl font-bold text-red-600">🩸 BloodMatch</h1>
           <button
             onClick={() => navigate('/login')}
-            className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition font-semibold"
+            className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-red-600 transition font-semibold"
           >
+            <FiUser className="text-xl" />
             Login
           </button>
         </div>

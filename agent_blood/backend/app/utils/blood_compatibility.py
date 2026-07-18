@@ -1,44 +1,37 @@
 # Blood group compatibility map
-# Key: Donor blood group, Value: List of blood groups that can receive from this donor
+# Key: Donor blood group, Value: List of recipient blood groups this donor can donate to
 BLOOD_GROUP_COMPATIBILITY = {
-    "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
-    "O+": ["O+", "A+", "B+", "AB+"],
-    "A-": ["A-", "A+", "AB-", "AB+"],
-    "A+": ["A+", "AB+"],
-    "B-": ["B-", "B+", "AB-", "AB+"],
-    "B+": ["B+", "AB+"],
+    "O-":  ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],  # Universal Donor
+    "O+":  ["O+", "A+", "B+", "AB+"],
+    "A-":  ["A-", "A+", "AB-", "AB+"],
+    "A+":  ["A+", "AB+"],
+    "B-":  ["B-", "B+", "AB-", "AB+"],
+    "B+":  ["B+", "AB+"],
     "AB-": ["AB-", "AB+"],
-    "AB+": ["AB+"]
+    "AB+": ["AB+"],
+}
+
+# Reverse map: Key: Recipient blood group, Value: List of donor blood groups compatible with this recipient
+CAN_RECEIVE_FROM = {
+    "O-":  ["O-"],
+    "O+":  ["O-", "O+"],
+    "A-":  ["O-", "A-"],
+    "A+":  ["O-", "O+", "A-", "A+"],
+    "B-":  ["O-", "B-"],
+    "B+":  ["O-", "O+", "B-", "B+"],
+    "AB-": ["O-", "A-", "B-", "AB-"],
+    "AB+": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],  # Universal Receiver
 }
 
 
 def is_blood_compatible(donor_blood_group: str, recipient_blood_group: str) -> bool:
-    """
-    Check if donor blood group is compatible with recipient's blood group.
-    
-    Args:
-        donor_blood_group: Blood group of the donor (e.g., "O-")
-        recipient_blood_group: Blood group of the recipient (e.g., "AB+")
-    
-    Returns:
-        True if compatible, False otherwise
-    """
-    compatible_recipients = BLOOD_GROUP_COMPATIBILITY.get(donor_blood_group, [])
-    return recipient_blood_group in compatible_recipients
+    """Check if donor blood group is compatible with recipient's blood group."""
+    return recipient_blood_group in BLOOD_GROUP_COMPATIBILITY.get(donor_blood_group, [])
 
 
 def get_compatible_blood_groups(recipient_blood_group: str) -> list:
     """
-    Get all blood groups that can donate to the given recipient blood group.
-    
-    Args:
-        recipient_blood_group: Blood group of the recipient
-    
-    Returns:
-        List of compatible donor blood groups
+    Get all donor blood groups compatible with the given recipient blood group.
+    Uses the CAN_RECEIVE_FROM chart directly for O(1) lookup.
     """
-    compatible = []
-    for donor_group, recipients in BLOOD_GROUP_COMPATIBILITY.items():
-        if recipient_blood_group in recipients:
-            compatible.append(donor_group)
-    return compatible
+    return CAN_RECEIVE_FROM.get(recipient_blood_group, [])

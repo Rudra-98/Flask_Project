@@ -13,7 +13,7 @@ from app.models.models import (
 
 class RecipientRequestService:
     @staticmethod
-    def create_blood_request(
+    def save_new_request(
         db: Session,
         recipient_user_id: UUID,
         blood_group_needed: str,
