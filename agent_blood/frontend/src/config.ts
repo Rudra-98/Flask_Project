@@ -1,5 +1,10 @@
-export const API_BASE_URL = (import.meta as any).env.DEV ? 'http://localhost:8000' : '/api';
-export const WS_URL = (import.meta as any).env.DEV ? 'ws://localhost:8000' : 'wss://api.yourdomain.com';
+// Empty base URL → axios uses relative paths → vite proxy (dev) or nginx (prod) routes to backend.
+export const API_BASE_URL = '';
+
+// Build WebSocket URL dynamically from the current browser origin so the
+// vite proxy (dev) or nginx (prod) can forward /ws/* to the backend.
+const _wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+export const WS_URL = `${_wsProto}//${window.location.host}`;
 
 // Google Maps API Key
 export const GOOGLE_MAPS_API_KEY = (import.meta as any).env.VITE_GOOGLE_MAPS_API_KEY || '';

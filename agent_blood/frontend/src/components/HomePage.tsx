@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FiHome,
-  FiDroplet,
-  FiHeart,
-  FiClipboard,
-  FiMessageSquare,
-  FiMapPin,
   FiBell,
   FiLogOut,
-  FiSettings,
-  FiHelpCircle,
   FiPhone,
   FiChevronRight,
 } from 'react-icons/fi';
@@ -29,107 +21,63 @@ export const HomePage: React.FC = () => {
     navigate('/');
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  };
-
-  const menuItems = [
-    { icon: FiHome, label: 'Home', onClick: () => setActiveMenu('Home') },
-    { icon: FiHeart, label: 'Request Blood', onClick: () => setActiveMenu('Request Blood') },
-    { icon: FiDroplet, label: 'Become a Donor', onClick: () => navigate('/donor/dashboard') },
-    { icon: FiClipboard, label: 'My Requests', onClick: () => setActiveMenu('My Requests') },
-    { icon: FiMessageSquare, label: 'Donor Responses', onClick: () => setActiveMenu('Donor Responses') },
-    { icon: FiMapPin, label: 'Saved Locations', onClick: () => setActiveMenu('Saved Locations') },
-    { icon: FiBell, label: 'Notifications', onClick: () => setActiveMenu('Notifications'), badge: 3 },
-    { icon: FiSettings, label: 'Settings', onClick: () => setActiveMenu('Settings') },
-    { icon: FiHelpCircle, label: 'Help & Support', onClick: () => setActiveMenu('Help & Support') },
-  ];
-
   const nearbyDonors = [
     { name: 'Rahul Sharma', blood: 'O+', distance: '2.1 km away', available: true },
     { name: 'Priya Patel', blood: 'O+', distance: '2.8 km away', available: true },
     { name: 'Amit Kumar', blood: 'O+', distance: '3.2 km away', available: true },
   ];
 
+  const navItems = [
+    { label: 'Home', onClick: () => setActiveMenu('Home') },
+    { label: 'Request Blood', onClick: () => setActiveMenu('Request Blood') },
+    { label: 'Become a Donor', onClick: () => navigate('/donor/dashboard') },
+    { label: 'My Requests', onClick: () => setActiveMenu('My Requests') },
+    { label: 'Donor Responses', onClick: () => setActiveMenu('Donor Responses') },
+    { label: 'Saved Locations', onClick: () => setActiveMenu('Saved Locations') },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <div className="w-64 bg-white border-r border-gray-200 flex flex-col fixed h-screen z-30">
-        {/* Logo */}
-        <div className="p-5 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <span className="text-3xl">🩸</span>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Top Navigation Header */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+        <div className="px-6 py-3 flex items-center justify-between">
+          {/* Logo */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-2xl">🩸</span>
             <div>
-              <div className="text-xl font-extrabold tracking-tight text-red-600">BloodMatch</div>
-              <div className="text-xs text-gray-500">Connecting Donors. Saving Lives.</div>
+              <div className="text-lg font-extrabold tracking-tight text-red-600 leading-tight">BloodMatch</div>
+              <div className="text-[10px] text-gray-400 leading-tight">Connecting Donors. Saving Lives.</div>
             </div>
           </div>
-        </div>
 
-        {/* Menu Items */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3">
-          <div className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
+          {/* Nav Links */}
+          <nav className="hidden md:flex items-center gap-1">
+            {navItems.map((item) => {
               const isActive = activeMenu === item.label;
               return (
                 <button
                   key={item.label}
                   onClick={item.onClick}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition text-sm font-medium relative ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${
                     isActive
-                      ? 'bg-red-600 text-white'
-                      : 'text-gray-600 hover:bg-red-50 hover:text-red-600'
+                      ? 'text-red-600 font-semibold'
+                      : 'text-gray-600 hover:text-red-600 hover:bg-red-50'
                   }`}
                 >
-                  <Icon className="text-lg flex-shrink-0" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  {item.badge && (
-                    <span className={`text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold ${
-                      isActive ? 'bg-white text-red-600' : 'bg-red-600 text-white'
-                    }`}>
-                      {item.badge}
-                    </span>
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-0.5 bg-red-600 rounded-full" />
                   )}
                 </button>
               );
             })}
-          </div>
-        </nav>
+          </nav>
 
-        {/* Be a Hero Card */}
-        <div className="p-4 border-t border-gray-100">
-          <div className="bg-red-50 rounded-xl p-4 text-center">
-            <div className="text-3xl mb-2">❤️</div>
-            <p className="font-bold text-gray-900 text-sm">Be a Hero</p>
-            <p className="text-xs text-gray-500 mt-1 mb-3">Your one donation can save up to 3 lives.</p>
-            <button
-              onClick={() => navigate('/donor/dashboard')}
-              className="w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold transition"
-            >
-              Become a Donor
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col ml-64">
-        {/* Header */}
-        <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between sticky top-0 z-20">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">
-              👋 {getGreeting()}, {userName || 'User'}!
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5">Let's help someone today ❤️</p>
-          </div>
-          <div className="flex items-center gap-3">
+          {/* Right: Bell + User */}
+          <div className="flex items-center gap-3 flex-shrink-0">
             <button className="relative p-2 hover:bg-gray-100 rounded-full transition">
               <FiBell className="text-xl text-gray-600" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-600 rounded-full"></span>
+              <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 rounded-full text-white text-[9px] font-bold flex items-center justify-center">3</span>
             </button>
             <div className="relative">
               <button
@@ -157,10 +105,11 @@ export const HomePage: React.FC = () => {
               )}
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Content Layout */}
-        <div className="flex-1 flex overflow-hidden">
+      {/* Content Layout */}
+      <div className="flex-1 flex overflow-hidden">
           {/* Main Scrollable Content */}
           <main className="flex-1 overflow-y-auto p-6">
             <div className="space-y-6">
@@ -350,8 +299,10 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
       </div>
     </div>
   );
 };
+
+
+

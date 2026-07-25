@@ -1,6 +1,10 @@
-version: '3.8'
+# Development compose – hot-reload for both services.
+# Copy .env.example → .env and fill in the required values before running.
+#
+#   docker compose up --build
 
 services:
+
   postgres:
     image: postgis/postgis:15-3.3
     container_name: blood_donor_db
@@ -17,6 +21,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   backend:
     build:
@@ -27,42 +32,50 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/blood_donor
-      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
-      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
-      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
-      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      DEBUG: "true"
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
-      - ./backend:/app
+      - ./backend:/app          # bind-mount for hot-reload
+    # Override CMD to enable --reload in dev
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev   # lightweight dev image
     container_name: blood_donor_frontend
     ports:
       - "5173:5173"
     environment:
-      VITE_API_BASE_URL: http://localhost:8000
-      VITE_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
+      # Vite reads this at config load time (Node.js env, not browser env).
+      # Points the vite proxy to the backend Docker service.
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      - backend
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    command: npm run dev -- --host 0.0.0.0
+      - ./frontend:/app            # bind-mount source for hot-reload
+      - /app/node_modules          # preserve node_modules from image
+    restart: unless-stopped
 
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: blood_donor_pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
     ports:
       - "5050:80"
     depends_on:
       - postgres
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+
