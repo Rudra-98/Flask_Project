@@ -98,15 +98,20 @@ class DonorDetailResponse(BaseModel):
     name: str
     email: str
     phone: str
-    blood_group: str
-    city: str
-    state: Optional[str]
-    date_of_birth: Optional[str]
-    gender: Optional[str]
-    is_available: bool
-    total_donations: int
-    times_accepted: int
-    reliability_score: float
+    blood_group: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+    emergency_contact_name: Optional[str] = None
+    emergency_contact_number: Optional[str] = None
+    is_available: bool = False
+    available_to_donate: Optional[bool]
+    last_donated: Optional[datetime]
+    total_donations: int = 0
+    times_accepted: int = 0
+    times_showed_up: int = 0
+    reliability_score: float = 0.0
     created_at: datetime
 
     class Config:

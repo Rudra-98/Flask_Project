@@ -73,13 +73,33 @@ class DonorService:
     @staticmethod
     def get_donor_with_user(db: Session, user_id: UUID) -> Optional[dict]:
         """Get donor profile with user information"""
-        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
-        if not donor:
-            return None
-        
         user = db.query(Users).filter(Users.id == user_id).first()
         if not user:
             return None
+
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user_id).first()
+        if not donor:
+            return {
+                "user_id": user_id,
+                "name": user.name,
+                "email": user.email,
+                "phone": user.phone,
+                "blood_group": None,
+                "city": None,
+                "state": None,
+                "date_of_birth": None,
+                "gender": None,
+                "emergency_contact_name": None,
+                "emergency_contact_number": None,
+                "is_available": False,
+                "available_to_donate": None,
+                "last_donated": None,
+                "total_donations": 0,
+                "times_accepted": 0,
+                "times_showed_up": 0,
+                "reliability_score": 0.0,
+                "created_at": user.created_at
+            }
         
         return {
             "user_id": user_id,
@@ -91,7 +111,11 @@ class DonorService:
             "state": donor.state,
             "date_of_birth": donor.date_of_birth,
             "gender": donor.gender,
+            "emergency_contact_name": donor.emergency_contact_name,
+            "emergency_contact_number": donor.emergency_contact_number,
             "is_available": donor.is_available,
+            "available_to_donate": donor.available_to_donate,
+            "last_donated": donor.last_donated,
             "total_donations": donor.total_donations,
             "times_accepted": donor.times_accepted,
             "times_showed_up": donor.times_showed_up,

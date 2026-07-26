@@ -1,0 +1,53 @@
+# Production compose – optimised images, no source mounts, no --reload.
+#
+# Prerequisites:
+#   1. Copy .env.example → .env and set all required values.
+#   2. docker compose -f docker-compose.prod.yml up --build -d
+
+services:
+
+  postgres:
+    image: postgis/postgis:15-3.3
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-blood_donor}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-blood_donor}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DEBUG: "false"
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # No source bind-mount; code is baked into the image.
+    # No --reload; production uses 2 workers (set in Dockerfile CMD).
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile      # multi-stage → nginx
+    restart: always
+    ports:
+      - "80:80"                   # nginx serves on port 80
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

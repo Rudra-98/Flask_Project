@@ -1,34 +1,14 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../stores';
-import { FiLogOut, FiDroplet, FiMapPin } from 'react-icons/fi';
+import { FiDroplet, FiMapPin } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 export const RecipientDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { logout, userName } = useAuthStore();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100">
-      {/* Header */}
-      <div className="bg-white shadow">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-blue-600">💧 Blood Recipient Dashboard</h1>
-            {userName && <p className="text-sm text-gray-600 mt-1">Welcome back, {userName}! 👋</p>}
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
-          >
-            <FiLogOut /> Logout
-          </button>
-        </div>
-      </div>
+      <AppHeader activeLabel="My Requests" />
 
       {/* Main Content */}
       <div className="max-w-6xl mx-auto px-6 py-12">

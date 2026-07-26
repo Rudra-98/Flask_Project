@@ -6,6 +6,7 @@ import api from '../api';
 import { BLOOD_GROUPS, URGENCY_LEVELS } from '../config';
 import { EnhancedLocationSelector } from './EnhancedLocationSelector';
 import { FiMapPin, FiDroplet, FiAlertTriangle } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 interface RecipientRequestScreenProps {
   onClose?: () => void;
@@ -219,8 +220,9 @@ export const RecipientRequestScreen: React.FC<RecipientRequestScreenProps> = ({ 
 
   // Full page version
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 p-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100">
+      <AppHeader activeLabel="Request Blood" />
+      <div className="max-w-2xl mx-auto p-4 pt-8">
         <div className="bg-white rounded-lg shadow-lg p-8">
           <h1 className="text-3xl font-bold text-blue-600 mb-2 flex items-center gap-2">
             <FiDroplet className="text-4xl" /> Blood Request

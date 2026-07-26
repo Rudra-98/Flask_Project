@@ -4,6 +4,7 @@ import api from '../api';
 import { useAuthStore } from '../stores';
 import { BLOOD_GROUPS } from '../config';
 import { FiUser, FiAlertCircle } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 export const DonorRegistrationScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -120,8 +121,9 @@ export const DonorRegistrationScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-blue-50 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-blue-50">
+      <AppHeader activeLabel="Become a Donor" showAuthAction={false} />
+      <div className="w-full max-w-md mx-auto px-4 py-12">
         {/* Logo and Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-red-600 mb-2">🩸 BloodMatch</h1>

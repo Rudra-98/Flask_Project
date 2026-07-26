@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { FiMapPin, FiClock, FiCheckCircle } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 // Fix Leaflet default marker icon
 const defaultIcon = L.icon({
@@ -66,6 +67,7 @@ export const LiveTrackingScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col">
+      <AppHeader activeLabel="My Requests" />
       {/* Map Section */}
       <div className="flex-1 relative">
         <MapContainer

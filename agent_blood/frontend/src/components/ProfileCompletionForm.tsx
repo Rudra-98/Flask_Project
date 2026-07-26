@@ -5,6 +5,7 @@ import { api } from '../api';
 import { FiArrowLeft, FiAlertCircle, FiMapPin } from 'react-icons/fi';
 import { LocationPicker } from './LocationPicker';
 import { BLOOD_GROUPS } from '../config';
+import { AppHeader } from './AppHeader';
 
 export const ProfileCompletionForm: React.FC = () => {
   const navigate = useNavigate();
@@ -107,8 +108,9 @@ export const ProfileCompletionForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-12">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+      <AppHeader activeLabel="Become a Donor" />
+      <div className="max-w-2xl mx-auto px-4 py-12">
         {/* Header */}
         <button
           onClick={() => navigate('/donor/dashboard')}

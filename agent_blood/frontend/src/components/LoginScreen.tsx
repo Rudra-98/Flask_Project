@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FiMail, FiLock, FiAlertCircle, FiLogIn, FiUser, FiPhone, FiUserPlus } from 'react-icons/fi';
 import api from '../api';
 import { useAuthStore } from '../stores';
+import { AppHeader } from './AppHeader';
 
 type Tab = 'signin' | 'signup';
 
@@ -104,8 +105,9 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-blue-50 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-blue-50">
+      <AppHeader activeLabel="Home" showAuthAction={false} />
+      <div className="w-full max-w-md mx-auto px-4 py-12">
         {/* Logo */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-red-600 mb-2">🩸 BloodMatch</h1>

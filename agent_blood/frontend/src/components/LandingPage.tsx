@@ -1,25 +1,14 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiDroplet, FiHeart, FiMapPin, FiZap, FiMessageCircle, FiArrowRight, FiUser } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-blue-50">
-      {/* Navigation */}
-      <nav className="bg-white shadow sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-red-600">🩸 BloodMatch</h1>
-          <button
-            onClick={() => navigate('/login')}
-            className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-red-600 transition font-semibold"
-          >
-            <FiUser className="text-xl" />
-            Login
-          </button>
-        </div>
-      </nav>
+      <AppHeader activeLabel="Home" />
 
       {/* Hero Section */}
       <div className="max-w-6xl mx-auto px-6 py-20">

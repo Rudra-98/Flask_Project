@@ -4,6 +4,7 @@ import { LandingPage } from './components/LandingPage';
 import { LoginScreen } from './components/LoginScreen';
 import { DonorDashboard } from './components/DonorDashboard';
 import { ProfileCompletionForm } from './components/ProfileCompletionForm';
+import { DonorProfilePage } from './components/DonorProfilePage';
 import { DonorAlertScreen } from './components/DonorAlertScreen';
 import { LiveTrackingScreen } from './components/LiveTrackingScreen';
 import { RecipientRequestScreen } from './components/RecipientRequestScreen';
@@ -28,6 +29,7 @@ function App() {
         
         {/* Donor Routes */}
         <Route path="/donor/dashboard" element={<DonorDashboard />} />
+        <Route path="/donor/profile/:userId" element={<DonorProfilePage />} />
         <Route path="/donor/profile/complete" element={<ProfileCompletionForm />} />
         <Route path="/donor/alert/:requestId/:donorId" element={<DonorAlertScreen />} />
         <Route path="/donor/tracking/:requestId" element={<LiveTrackingScreen />} />

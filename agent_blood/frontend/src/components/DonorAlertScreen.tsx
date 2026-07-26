@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api';
 import { FiPhone, FiCheckCircle, FiXCircle } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 interface RequestDetails {
   id: string;
@@ -94,8 +95,9 @@ export const DonorAlertScreen: React.FC = () => {
   const colors = urgencyColors[urgency];
 
   return (
-    <div className={`min-h-screen ${colors.bg} ${colors.text} p-4 flex items-center justify-center`}>
-      <div className="max-w-md w-full">
+    <div className={`min-h-screen ${colors.bg} ${colors.text}`}>
+      <AppHeader activeLabel="Become a Donor" />
+      <div className="max-w-md w-full mx-auto p-4 min-h-[calc(100vh-73px)] flex items-center justify-center">
         {status === 'pending' && (
           <div className="bg-white rounded-lg shadow-2xl overflow-hidden">
             {/* Header */}

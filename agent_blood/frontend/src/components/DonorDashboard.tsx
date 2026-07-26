@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores';
 import { api } from '../api';
 import { ProfileCompletionCard } from './ProfileCompletionCard';
-import { FiLogOut, FiUser } from 'react-icons/fi';
+import { FiUser } from 'react-icons/fi';
+import { AppHeader } from './AppHeader';
 
 export const DonorDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { logout, userId, userName } = useAuthStore();
+  const { userId } = useAuthStore();
   const [showProfileCompletion, setShowProfileCompletion] = useState(true);
   const [completionPercentage, setCompletionPercentage] = useState(25);
 
@@ -60,32 +61,13 @@ export const DonorDashboard: React.FC = () => {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [userId]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
-
   const handleStartProfileCompletion = () => {
     navigate('/donor/profile/complete');
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-50 to-red-100">
-      {/* Header */}
-      <div className="bg-white shadow">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-red-600">🩸 Blood Donor Dashboard</h1>
-            {userName && <p className="text-sm text-gray-600 mt-1">Welcome back, {userName}! 👋</p>}
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition"
-          >
-            <FiLogOut /> Logout
-          </button>
-        </div>
-      </div>
+      <AppHeader activeLabel="Become a Donor" />
 
       {/* Main Content */}
       <div className="max-w-6xl mx-auto px-6 py-12">
