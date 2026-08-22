@@ -1,0 +1,80 @@
+In FastAPI, ASGI stands for Asynchronous Server Gateway Interface.
+
+Think of it as the interface between your FastAPI application and the web server.
+
+The flow
+Client
+   ↓
+HTTP Request
+   ↓
+ASGI Server (Uvicorn)
+   ↓
+FastAPI Application
+   ↓
+Your API endpoint
+   ↓
+Response
+   ↓
+Uvicorn
+   ↓
+Client
+What is Uvicorn?
+
+Uvicorn is an ASGI server commonly used to run FastAPI applications.
+
+For example:
+
+uvicorn main:app --reload
+
+Here:
+
+# main.py
+
+
+from fastapi import FastAPI
+
+
+app = FastAPI()
+
+
+@app.get("/")
+async def home():
+    return {"message": "Hello"}
+
+app is the FastAPI application, and Uvicorn starts an ASGI server that communicates with it.
+
+Why does FastAPI use ASGI?
+
+Older Python web frameworks commonly used WSGI.
+
+WSGI → mostly synchronous web applications
+ASGI → synchronous + asynchronous applications
+
+ASGI allows FastAPI to efficiently handle things like:
+
+@app.get("/users")
+async def get_users():
+    data = await database.fetch_users()
+    return data
+
+While waiting for the database response, the server can handle other requests instead of blocking the worker.
+
+Important distinction
+Component	Role
+FastAPI	Web framework
+ASGI	Interface/specification
+Uvicorn	ASGI server
+Your app	FastAPI application
+HTTP client	Sends requests
+
+So when you run:
+
+uvicorn main:app
+
+you're essentially saying:
+
+"Start Uvicorn, an ASGI server, and serve the FastAPI app object from main.py."
+
+A useful interview answer is:
+
+ASGI is the Python standard interface between asynchronous web servers and web applications. FastAPI is an ASGI-compatible framework, and Uvicorn is an ASGI server commonly used to run FastAPI applications.
